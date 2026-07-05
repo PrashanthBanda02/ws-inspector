@@ -17,6 +17,35 @@
   box-sizing: border-box;
 }
 
+/* ---- error boundary ---- */
+.crash {
+  max-width: 640px;
+  margin: 64px auto;
+  padding: 24px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.crash h2 {
+  margin: 0 0 12px;
+}
+.crash__msg {
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--danger);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.crash__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
 html,
 body,
 #root {

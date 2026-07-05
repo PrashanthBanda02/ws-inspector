@@ -33,24 +33,35 @@ export const DEFAULT_KNOWN_TYPES: string[] = [
 
 const CONFIG_KEY = 'ws-inspector:config';
 
+/** Bump when the persisted config shape changes; add a case in migrate(). */
+const CONFIG_VERSION = 1;
+
+type PersistedConfig = AppConfig & { version: number };
+
 const DEFAULT_CONFIG: AppConfig = {
   backendUrl: '',
   channels: DEFAULT_CHANNELS,
   knownTypes: DEFAULT_KNOWN_TYPES,
 };
 
-/** Load persisted config, falling back to defaults for any missing part. */
+/** Coerce any persisted/older shape into the current config, filling gaps with defaults. */
+function migrate(raw: Partial<PersistedConfig>): AppConfig {
+  return {
+    backendUrl: typeof raw.backendUrl === 'string' ? raw.backendUrl : '',
+    channels:
+      Array.isArray(raw.channels) && raw.channels.length
+        ? raw.channels
+        : DEFAULT_CHANNELS,
+    knownTypes: Array.isArray(raw.knownTypes) ? raw.knownTypes : DEFAULT_KNOWN_TYPES,
+  };
+}
+
+/** Load persisted config, migrating older versions and falling back to defaults. */
 export function loadConfig(): AppConfig {
   try {
     const raw = localStorage.getItem(CONFIG_KEY);
     if (!raw) return DEFAULT_CONFIG;
-    const p = JSON.parse(raw) as Partial<AppConfig>;
-    return {
-      backendUrl: typeof p.backendUrl === 'string' ? p.backendUrl : '',
-      channels:
-        Array.isArray(p.channels) && p.channels.length ? p.channels : DEFAULT_CHANNELS,
-      knownTypes: Array.isArray(p.knownTypes) ? p.knownTypes : DEFAULT_KNOWN_TYPES,
-    };
+    return migrate(JSON.parse(raw) as Partial<PersistedConfig>);
   } catch {
     return DEFAULT_CONFIG;
   }
@@ -58,7 +69,8 @@ export function loadConfig(): AppConfig {
 
 export function saveConfig(cfg: AppConfig): void {
   try {
-    localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+    const persisted: PersistedConfig = { version: CONFIG_VERSION, ...cfg };
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(persisted));
   } catch {
     /* storage unavailable — non-fatal */
   }
